@@ -10,6 +10,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -41,14 +43,14 @@ public interface CuentaApiInterface {
             )
     })
     @PostMapping
-    ResponseEntity<Cuenta> crear(@Valid @RequestBody CuentaRequest request);
+    ResponseEntity<Cuenta> crear(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CuentaRequest request);
 
     @Operation(summary = "Listar todas las cuentas")
     @ApiResponse(responseCode = "200", description = "Lista de cuentas")
     @GetMapping
     ResponseEntity<List<Cuenta>> listar();
 
-    @Operation(summary = "Listar las cuentas de un usuario")
+    @Operation(summary = "Listar las cuentas del usuario autenticado")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de cuentas del usuario"),
             @ApiResponse(
@@ -57,20 +59,20 @@ public interface CuentaApiInterface {
                     content = @Content(schema = @Schema(implementation = ApiExceptionHandler.ApiError.class))
             )
     })
-    @GetMapping("/usuario/{usuarioId}")
-    ResponseEntity<List<Cuenta>> listarPorUsuarioId(@PathVariable("usuarioId") Integer usuarioId);
+    @GetMapping("/usuario")
+    ResponseEntity<List<Cuenta>> listarPorUsuarioId(@AuthenticationPrincipal Jwt jwt);
 
     @Operation(summary = "Encontrar una cuenta por su ID")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Cuenta encontrada"),
             @ApiResponse(
                     responseCode = "404",
-                    description = "No existe la cuenta",
+                    description = "No existe la cuenta o no pertenece al usuario autenticado",
                     content = @Content(schema = @Schema(implementation = ApiExceptionHandler.ApiError.class))
             )
     })
     @GetMapping("/{id}")
-    ResponseEntity<Cuenta> findById(@PathVariable("id") Integer id);
+    ResponseEntity<Cuenta> findById(@AuthenticationPrincipal Jwt jwt, @PathVariable("id") Integer id);
 
     @Operation(summary = "Actualizar una cuenta por su ID")
     @ApiResponses({
@@ -93,6 +95,7 @@ public interface CuentaApiInterface {
     })
     @PutMapping("/{id}")
     ResponseEntity<Cuenta> actualizar(
+            @AuthenticationPrincipal Jwt jwt,
             @PathVariable("id") Integer id,
             @Valid @RequestBody CuentaRequest request
     );
@@ -102,10 +105,10 @@ public interface CuentaApiInterface {
             @ApiResponse(responseCode = "204", description = "Cuenta eliminada"),
             @ApiResponse(
                     responseCode = "404",
-                    description = "No existe la cuenta",
+                    description = "No existe la cuenta o no pertenece al usuario autenticado",
                     content = @Content(schema = @Schema(implementation = ApiExceptionHandler.ApiError.class))
             )
     })
     @DeleteMapping("/{id}")
-    ResponseEntity<Void> eliminar(@PathVariable("id") Integer id);
+    ResponseEntity<Void> eliminar(@AuthenticationPrincipal Jwt jwt, @PathVariable("id") Integer id);
 }

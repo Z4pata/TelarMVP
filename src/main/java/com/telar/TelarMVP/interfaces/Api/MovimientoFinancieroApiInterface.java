@@ -10,6 +10,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -30,7 +32,7 @@ public interface MovimientoFinancieroApiInterface {
             ),
             @ApiResponse(
                     responseCode = "404",
-                    description = "No existe la cuenta, categoría o tipo indicado",
+                    description = "No existe la cuenta (o no es del usuario autenticado), la categoría o el tipo indicado",
                     content = @Content(schema = @Schema(implementation = ApiExceptionHandler.ApiError.class))
             ),
             @ApiResponse(
@@ -40,19 +42,23 @@ public interface MovimientoFinancieroApiInterface {
             )
     })
     @PostMapping
-    ResponseEntity<MovimientoFinanciero> crear(@Valid @RequestBody MovimientoFinancieroRequest request);
+    ResponseEntity<MovimientoFinanciero> crear(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody MovimientoFinancieroRequest request
+    );
 
     @Operation(summary = "Listar movimientos financieros por cuenta")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de movimientos de la cuenta"),
             @ApiResponse(
                     responseCode = "404",
-                    description = "No existe la cuenta indicada",
+                    description = "No existe la cuenta indicada o no pertenece al usuario autenticado",
                     content = @Content(schema = @Schema(implementation = ApiExceptionHandler.ApiError.class))
             )
     })
     @GetMapping("/cuenta/{cuentaId}")
     ResponseEntity<List<MovimientoFinanciero>> listarPorCuentaId(
+            @AuthenticationPrincipal Jwt jwt,
             @PathVariable("cuentaId") Integer cuentaId
     );
 
@@ -65,9 +71,9 @@ public interface MovimientoFinancieroApiInterface {
                     content = @Content(schema = @Schema(implementation = ApiExceptionHandler.ApiError.class))
             )
     })
-    @GetMapping("/usuario/{usuarioId}/total/{tipoMovimientoId}")
+    @GetMapping("/usuario/total/{tipoMovimientoId}")
     ResponseEntity<BigDecimal> totalActualPorUsuarioYTipoMovimiento(
-            @PathVariable("usuarioId") Integer usuarioId,
+            @AuthenticationPrincipal Jwt jwt,
             @PathVariable("tipoMovimientoId") Integer tipoMovimientoId
     );
 }
